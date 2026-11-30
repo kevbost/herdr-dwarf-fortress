@@ -46,11 +46,11 @@ herdr-app status          # "errors" must be empty
 herdr-app shot /tmp/x.png # then look at it
 ```
 
-If you touched a forked role, also run `tools/parity.sh`: it lists any command, overlay or shared key the shipped mod uses that the role no longer does. The deliberate differences are listed in `README.md` under "Forked from Herdr 0.1.16" (the `layout.resize` and `sidebar.*` lines are `toggleSidebar` living in `kit.js`; the agents sort popup opens `df-classic`).
+If you touched a forked role, also run `tools/parity.sh`: it lists any command, overlay or shared key the shipped mod uses that the role no longer does. The deliberate differences are listed in `README.md` under "Forked from Herdr 0.1.18" (the `layout.resize` and `sidebar.*` lines are `toggleSidebar` living in `kit.js`; the agents sort popup opens `df-classic`).
 
 ## After a Herdr update
 
-Herdr never updates a clone, and the six forked roles (`tabs`, `pane`, `spaces`, `agents`, `footer`, `status`) are copies of shipped mods. Run this whenever `herdr-app --version` differs from the version in `tools/upstream.sha256`.
+Herdr never updates a clone, and the forked roles (`tabs`, `pane`, `spaces`, `agents`, `footer`, `status`, `newmenu`) are copies of shipped mods. Run this whenever `herdr-app --version` differs from the version in `tools/upstream.sha256`.
 
 1. `tools/upstream-check.sh` names the shipped mods whose `main.js` changed since the manifest. `tools/parity.sh` lists commands, overlays and shared keys the shipped mods use that the roles no longer do.
 2. Read the changelog entries between the two versions (`~/.config/herdr-app/update-notes-cache.md`). Note the ones that touch a changed mod.

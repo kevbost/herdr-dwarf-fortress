@@ -11,7 +11,7 @@ set -eu
 HOME_DIR="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MANIFEST="$HERE/upstream.sha256"
-MODS="workspace-status pane tabs workspace-chrome spaces agents"
+MODS="workspace-status pane tabs workspace-chrome spaces agents new-menu"
 VERSION="$(herdr-app --version | awk '{print $2}')"
 
 hash_of() { [ -f "$HOME_DIR/mods/$1/main.js" ] || { echo "missing: $HOME_DIR/mods/$1/main.js" >&2; exit 2; }; shasum -a 256 "$HOME_DIR/mods/$1/main.js" | awk '{print $1}'; }

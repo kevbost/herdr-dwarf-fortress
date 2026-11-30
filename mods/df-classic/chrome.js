@@ -3,7 +3,7 @@
 // target, nothing here binds a key. Status opens the status screen; Map opens the
 // whole world in a dialog; Look turns
 // on the map's cursor (shared "df.look"); Find is the picker the shipped brand
-// row's search opened. Forked from mods/workspace-chrome (Herdr 0.1.16): its footer
+// row's search opened. Forked from mods/workspace-chrome (Herdr 0.1.18): its footer
 // (Settings, Add machine) and its brand row's two buttons (search, the sidebar
 // toggle), which have no row of their own in this layout.
 

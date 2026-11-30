@@ -1,6 +1,6 @@
 # Herdr Dwarf Fortress Classic
 
-A Herdr App layout that draws Herdr as classic ASCII Dwarf Fortress, cloned from Herdr's `main` (0.1.16). The layout is `df-classic`: `layouts/df-classic.json`, `themes/df-classic.json` and `mods/df-classic/`. See `README.md` for the repo and `mods/df-classic/AGENTS.md` for the rules for changing the mod itself (read it before you edit any code).
+A Herdr App layout that draws Herdr as classic ASCII Dwarf Fortress, cloned from Herdr's `main` (0.1.18). The layout is `df-classic`: `layouts/df-classic.json`, `themes/df-classic.json` and `mods/df-classic/`. See `README.md` for the repo and `mods/df-classic/AGENTS.md` for the rules for changing the mod itself (read it before you edit any code).
 
 ## Before changing anything
 
