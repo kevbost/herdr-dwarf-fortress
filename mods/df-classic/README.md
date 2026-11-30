@@ -124,7 +124,7 @@ The tests cover only the pure modules (maps, movers, history, tiles and so on). 
 
 `herdr-app check` gives the mod no props, so `main.js` sets up and draws every role there. `.tests/` is hidden so saving a test does not reload the mod.
 
-## Forked from Herdr 0.1.16
+## Forked from Herdr 0.1.18
 
 `tabs`, `pane`, `spaces`, `agents`, `footer` and `status` are copies of the shipped mods with only the drawing rewritten. They do not pick up later changes to the shipped mods. After an app update, follow `AGENTS.md`, "After a Herdr update" (`tools/upstream-check.sh`, then `tools/parity.sh`). At the time of the fork the only differences are deliberate:
 

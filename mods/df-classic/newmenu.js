@@ -3,7 +3,7 @@
 // and its terminals and agents open as panes of that space's shown tab, split
 // in beside the last one, or as a tab each as the shipped menu does.
 // A Panel/Tab switch at the top picks which; it is kept in shared state.
-// Forked from mods/new-menu (Herdr 0.1.16): only where the target space comes
+// Forked from mods/new-menu (Herdr 0.1.18): only where the target space comes
 // from, the switch, and `open` below, differ.
 
 import { div, svg, image } from "gpui-kit";

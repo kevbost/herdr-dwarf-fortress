@@ -4,7 +4,7 @@
 // finished until it works or needs you again), what Look found on the
 // map while Look is on, and the palette hint. A click on the announcement opens
 // the announcements list (everything said, kept in history.js).
-// Forked from mods/workspace-status (Herdr 0.1.16): hint() is the shipped one.
+// Forked from mods/workspace-status (Herdr 0.1.18): hint() is the shipped one.
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -44,7 +44,7 @@ export default class Status {
     return root(h_flex().size_full().px(8).gap(16).items_center().whitespace_nowrap().bg(c.BLACK).text_color(c.LGRAY))
       .child(div().flex_none().text_color(c.WHITE).child(space?.machine ?? "This computer"))
       .when(Boolean(space?.branch), (el) => el.child(div().flex_none().max_w(280).truncate().text_color(c.YELLOW).child(space.branch)))
-      .child(h_flex().flex_none().gap(8).items_center().child(`${list.length} agents`)
+      .child(h_flex().flex_none().gap(8).items_center().child(`${list.length} ${list.length === 1 ? "agent" : "agents"}`)
         .when(needs > 0, (el) => el.child(div().text_color(c.LRED).child(`${needs} needs you`))))
       .child(div().id("announcement").flex_1().min_w(0).truncate().cursor_pointer().text_color(said ? c[said.color] : c.BLACK)
         .on_click(() => openOverlay({ mod: "df-classic", kind: "dialog", width: 880, height: 560, frame: "none", props: { role: "announcements" } }))
