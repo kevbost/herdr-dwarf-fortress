@@ -48,6 +48,18 @@ herdr-app shot /tmp/x.png # then look at it
 
 If you touched a forked role, also run `tools/parity.sh`: it lists any command, overlay or shared key the shipped mod uses that the role no longer does. The deliberate differences are listed in `README.md` under "Forked from Herdr 0.1.16" (the `layout.resize` and `sidebar.*` lines are `toggleSidebar` living in `kit.js`; the agents sort popup opens `df-classic`).
 
+## After a Herdr update
+
+Herdr never updates a clone, and the six forked roles (`tabs`, `pane`, `spaces`, `agents`, `footer`, `status`) are copies of shipped mods. Run this whenever `herdr-app --version` differs from the version in `tools/upstream.sha256`.
+
+1. `tools/upstream-check.sh` names the shipped mods whose `main.js` changed since the manifest. `tools/parity.sh` lists commands, overlays and shared keys the shipped mods use that the roles no longer do.
+2. Read the changelog entries between the two versions (`~/.config/herdr-app/update-notes-cache.md`). Note the ones that touch a changed mod.
+3. Read each changed shipped mod. Port behavior fixes (name and avatar handling, labels, new commands the role must call). Leave drawing alone: it is deliberately different.
+4. A shipped mod that did not change needs no work, even if the changelog mentions its area.
+5. Close out: bump the version in `layouts/df-classic.json` (`cloned_from`), the "Forked from Herdr" heading in `README.md` and the `Forked from mods/... (Herdr x.y.z)` comments, update the deliberate differences in `README.md`, run `tools/upstream-check.sh --record`, then "After every change" above.
+
+The manifest holds hashes only, never Herdr's code. A hash says a mod changed, not what; the changelog and the shipped source say what.
+
 ## Seeing it
 
 - `herdr-app check` renders `main.js` with no props, so it never draws a dialog or popup role (`bigmap`, `announcements`, `statusscreen`, `mapmenu`, `newmenu`). To see one, use a throwaway probe mod: `mods/df-probe/mod.json` `{"place":"none","overlay":{"width":10,"height":10}}` and a `main.js` whose `init` (skip it when `checking()`) calls `openOverlay({ mod: "df-classic", kind: "dialog", width, height, frame: "none", props: { role: "bigmap" } })` then `closeOverlay(props().overlay)`. Open it with `herdr-app do mod.open '{"name":"df-probe"}'`, `herdr-app shot`, close the dialog with `herdr-app do overlay.close` (repeat until `herdr-app status` shows no overlays), then **delete the probe folder**.

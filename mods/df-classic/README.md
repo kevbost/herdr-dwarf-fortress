@@ -126,7 +126,7 @@ The tests cover only the pure modules (maps, movers, history, tiles and so on). 
 
 ## Forked from Herdr 0.1.16
 
-`tabs`, `pane`, `spaces`, `agents`, `footer` and `status` are copies of the shipped mods with only the drawing rewritten. They do not pick up later changes to the shipped mods. After an app update, compare what each shipped mod calls with what its role calls (the parity script is in the plan's Validation Commands). At the time of the fork the only differences are deliberate:
+`tabs`, `pane`, `spaces`, `agents`, `footer` and `status` are copies of the shipped mods with only the drawing rewritten. They do not pick up later changes to the shipped mods. After an app update, follow `AGENTS.md`, "After a Herdr update" (`tools/upstream-check.sh`, then `tools/parity.sh`). At the time of the fork the only differences are deliberate:
 
 - `sidebar.width` and `sidebar.collapsed` (shared keys) are replaced by `df.sidebar.width`: this layout's sidebar is another width, and writing the shared keys would change `main`'s.
 - The agents sort popup opens `df-classic` with `{ role: "agents", sortMenu: true }` instead of the `agents` mod.
