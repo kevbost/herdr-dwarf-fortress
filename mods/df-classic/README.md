@@ -98,7 +98,7 @@ All in px at zoom 1. Change them together if the chrome font or the tileset chan
 - No two creatures share a cell. They walk the shortest way around trees, the pond and the outcrop, and step around each other.
 - Working: walks between a tree, a boulder and the brook (or a bench or table), staying a second to four at each. Idle: walks to the clearing and stands, in the dark half of its color, now and then strolling up to two cells and coming back. Blocked: stops on a red cell, blinking with `!`. Done: stops, blinking with `☼`. The focused agent is drawn inverted.
 - Sub-agents without a pane stand beside their parent as its pets, a `d` or a `c` (one for good, by address; the agents list draws the same), in the parent's dark color.
-- Look (the menu's Look): while on, a click on any cell puts a yellow `X` (blinking with what is under it) there and the announcement line says what is: an agent's program, space, state and how long this window has seen it in that state; a pet; or the ground. Click Look again to stop. It does not outlive the window.
+- Look (the menu's Look): while on, a click on any cell puts a yellow `X` (blinking with what is under it) there and the announcement line says what is: an agent's program, space, state and how long Herdr says it has been in that state; a pet; or the ground. Click Look again to stop. It does not outlive the window.
 - One step a second (a working creature moves up to two cells in it, the rest one). The timer redraws only when someone actually moved, and not at all while the map's block is hidden or the window is not in front. The blink is a native opacity loop, not a timer.
 
 ## What it touches
@@ -135,7 +135,7 @@ The tests cover only the pure modules (maps, movers, history, tiles and so on). 
 - Program icons (SVG) are not drawn. An agent is its glyph.
 - `spaces` and `map` do not start timers, `hc` or `git` under `herdr-app check`.
 
-`localStorage` belongs to each copy of a mod, so what the shipped mods remembered there (the side panel per space, folded groups, when an agent last changed) starts empty in this layout. Pins are on the terminal and carry over.
+`localStorage` belongs to each copy of a mod, so what the shipped mods remembered there (the side panel per space, folded groups) starts empty in this layout. Pins are on the terminal and carry over.
 
 ## Known gaps
 

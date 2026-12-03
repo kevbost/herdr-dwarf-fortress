@@ -42,7 +42,6 @@ export default class MapPanel {
     this.id = scene.nextId++;
     this.seen = scene.version; // the last version of the scene this copy drew
     this.size = null; // the panel, px: known after the first layout
-    this.since = new Map(); // address -> { status, at }: when this copy first saw it in that state
     // `herdr-app check` runs init for real: nothing should walk there.
     if (checking()) return;
     // Look does not outlive the window it was turned on in; the big map opens inside that window.
@@ -74,14 +73,6 @@ export default class MapPanel {
     return { x: view.x, y: view.y, w: Math.min(view.w, scene.world.width - view.x), h: Math.min(view.h, scene.world.height - view.y) };
   }
 
-  // When each agent entered the state it is in, as far as this copy has seen.
-  track(list) {
-    const now = Date.now();
-    const live = new Set(list.map((a) => a.address));
-    for (const address of [...this.since.keys()]) if (!live.has(address)) this.since.delete(address);
-    for (const a of list) if (this.since.get(a.address)?.status !== a.status) this.since.set(a.address, { status: a.status, at: now });
-  }
-
   // The map copy stops saying it is shown (the big map closing), so the creatures' room is the other copies' view.
   close() {
     scene.views.delete(this.id);
@@ -101,7 +92,6 @@ export default class MapPanel {
     const now = Date.now();
     register(scene.views, this.id, this.bounds(view), now);
     const bounds = pickBounds(scene.views, now);
-    this.track(agents());
     if (scene.movers.sync(agents(), bounds)) scene.version++;
     if (isDue(scene.steppedAt, now, STEP_MS)) {
       scene.steppedAt = now;
@@ -132,7 +122,7 @@ export default class MapPanel {
         color: ink.color,
         background: ink.background,
         tip: `${where(a)}: ${a.status}`,
-        look: describeAgent({ program: who(a), space: where(a), status: a.status, since: this.since.get(a.address)?.at ?? null, now: Date.now() }),
+        look: describeAgent({ program: who(a), space: where(a), status: a.status, since: a.since, now: Date.now() }),
         go: () => run("pane.focus", { pane: a.pane }),
       });
     }
@@ -198,7 +188,6 @@ export default class MapPanel {
     if (!view || view.w < 1 || view.h < 1) return panel;
     const bounds = pickBounds(scene.views, Date.now()) ?? this.bounds(view);
     const list = agents();
-    this.track(list);
     if (scene.movers.sync(list, bounds)) scene.version++;
     this.seen = scene.version;
     const occupants = this.occupants(c, list, bounds);
