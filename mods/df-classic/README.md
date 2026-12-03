@@ -33,6 +33,7 @@ Pure modules, no `herdr` or `gpui-kit` imports: `tiles.js` (CP437 and the named 
 
 - **Menu on the left or the right.** Click `<: Menu to the left` / `>: Menu to the right` at the foot of the menu, or run `herdr-app do df-classic.move_menu`. It rewrites the shown layout's file, so it sticks. To have a key for it, add to `keys.json`: `"layout:df-classic": { "<your key>": "df-classic.move_menu" }`. By hand: swap `sidebar` and `work` in `body`'s `children`.
 - **Where the map is.** The `map` block sits at the top of `sidebar`. Move that block anywhere in the layout file: the role draws at any size.
+- **Layout options.** Settings, Look has Pane gaps (off, 4, 8 or 12; 8 as drawn) and Depth bar (on or off), declared in the layout's `options` (Herdr 0.1.19 or later; an older Herdr ignores them). Both only change how a block is laid out: the layout has no option for a role that keeps state (the status line records the announcements list, the report letters keep a log), because an option's hiding is not visible to `layout()`, which the roles read.
 - **Colors.** Pick any theme in Settings; every role, the map's tiles included, takes the 16 terminal colors from it, as the game read `colors.txt`. `df-classic` is the default DF palette.
 - **Tileset.** See below.
 - **Chrome font.** See below.

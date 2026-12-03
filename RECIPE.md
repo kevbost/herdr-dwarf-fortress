@@ -96,3 +96,4 @@ Bundled font: `fonts/PxPlus_IBM_VGA_9x16.ttf` by VileR (int10h.org), CC BY-SA 4.
 6. A space row's `+` opens a menu with Panel | Tab; with Panel, starting an agent splits a pane beside the last terminal.
 7. Footer Look puts a yellow `X` where the map is clicked and the status line describes it; footer Status opens the dialog with today's date in the game's calendar.
 8. Menu to the right/left moves the menu column and keeps the report letters in the left border and the depth bar in the right.
+9. Settings, Look offers two layout options: Pane gaps (off, 4, 8, 12; the layout's own 8 is the default) and Depth bar (on, or hidden). They are `options` on the layout root with `set` patches on the `main` and `depth` blocks.
