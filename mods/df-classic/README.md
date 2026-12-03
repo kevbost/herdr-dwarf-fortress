@@ -27,12 +27,13 @@ The layout is a clone of `main` and keeps everything `main` can do. The look is 
 
 Not forked, used as shipped (they follow the theme and `ui_font`): `files`, `changes`, `menu`, `picker`, `prompt`, `confirm`, `help`, `toast`, `peek`, `worktree`, `machine-add`.
 
-Pure modules, no `herdr` or `gpui-kit` imports: `tiles.js` (CP437 and the named tiles), `glyphs.js` (which glyph and color an agent is), `world.js` (a map made into a world), `maps.js` (the six maps and which is shown), `meadow.js`, `settlement.js`, `fortress.js`, `volcano.js`, `mountainside.js`, `river.js` (the maps), `shapes.js` (cells, rectangles, wall characters, bridges), `workshops.js` (the game's 3 x 3 workshops), `walk.js` (path and stepping), `movers.js` (who stands where on the map), `scene.js` (the one scene every copy of the map shares), `tree.js` (reading and changing a layout tree), `announce.js` (how an agent's states are worded), `history.js` (the announcements list's lines), `log.js` (the report letters), `look.js` (what Look says), `calendar.js` (the game's date), `hash.js`. `tileset.js` is written by the slicer.
+Pure modules, no `herdr` or `gpui-kit` imports: `tiles.js` (CP437 and the named tiles), `glyphs.js` (which glyph and color an agent is), `world.js` (a map made into a world), `maps.js` (the six maps and which is shown), `meadow.js`, `settlement.js`, `fortress.js`, `volcano.js`, `mountainside.js`, `river.js` (the maps), `shapes.js` (cells, rectangles, wall characters, bridges), `workshops.js` (the game's 3 x 3 workshops), `walk.js` (path and stepping), `movers.js` (who stands where on the map), `scene.js` (the one scene every copy of the map shares), `tree.js` (reading and changing a layout tree), `announce.js` (how an agent's states are worded), `history.js` (the announcements list's lines), `log.js` (the report letters), `look.js` (what Look says), `calendar.js` (the game's date), `shortcut.js` (how a key binding is written), `hash.js`. `tileset.js` is written by the slicer.
 
 ## Options
 
 - **Menu on the left or the right.** Click `<: Menu to the left` / `>: Menu to the right` at the foot of the menu, or run `herdr-app do df-classic.move_menu`. It rewrites the shown layout's file, so it sticks. To have a key for it, add to `keys.json`: `"layout:df-classic": { "<your key>": "df-classic.move_menu" }`. By hand: swap `sidebar` and `work` in `body`'s `children`.
 - **Where the map is.** The `map` block sits at the top of `sidebar`. Move that block anywhere in the layout file: the role draws at any size.
+- **Layout options.** Settings, Look has Pane gaps (off, 4, 8 or 12; 8 as drawn) and Depth bar (on or off), declared in the layout's `options` (Herdr 0.1.19 or later; an older Herdr ignores them). Both only change how a block is laid out: the layout has no option for a role that keeps state (the status line records the announcements list, the report letters keep a log), because an option's hiding is not visible to `layout()`, which the roles read.
 - **Colors.** Pick any theme in Settings; every role, the map's tiles included, takes the 16 terminal colors from it, as the game read `colors.txt`. `df-classic` is the default DF palette.
 - **Tileset.** See below.
 - **Chrome font.** See below.
@@ -98,7 +99,7 @@ All in px at zoom 1. Change them together if the chrome font or the tileset chan
 - No two creatures share a cell. They walk the shortest way around trees, the pond and the outcrop, and step around each other.
 - Working: walks between a tree, a boulder and the brook (or a bench or table), staying a second to four at each. Idle: walks to the clearing and stands, in the dark half of its color, now and then strolling up to two cells and coming back. Blocked: stops on a red cell, blinking with `!`. Done: stops, blinking with `☼`. The focused agent is drawn inverted.
 - Sub-agents without a pane stand beside their parent as its pets, a `d` or a `c` (one for good, by address; the agents list draws the same), in the parent's dark color.
-- Look (the menu's Look): while on, a click on any cell puts a yellow `X` (blinking with what is under it) there and the announcement line says what is: an agent's program, space, state and how long this window has seen it in that state; a pet; or the ground. Click Look again to stop. It does not outlive the window.
+- Look (the menu's Look): while on, a click on any cell puts a yellow `X` (blinking with what is under it) there and the announcement line says what is: an agent's program, space, state and how long Herdr says it has been in that state; a pet; or the ground. Click Look again to stop. It does not outlive the window.
 - One step a second (a working creature moves up to two cells in it, the rest one). The timer redraws only when someone actually moved, and not at all while the map's block is hidden or the window is not in front. The blink is a native opacity loop, not a timer.
 
 ## What it touches
@@ -124,7 +125,7 @@ The tests cover only the pure modules (maps, movers, history, tiles and so on). 
 
 `herdr-app check` gives the mod no props, so `main.js` sets up and draws every role there. `.tests/` is hidden so saving a test does not reload the mod.
 
-## Forked from Herdr 0.1.18
+## Forked from Herdr 0.1.19
 
 `tabs`, `pane`, `spaces`, `agents`, `footer` and `status` are copies of the shipped mods with only the drawing rewritten. They do not pick up later changes to the shipped mods. After an app update, follow `AGENTS.md`, "After a Herdr update" (`tools/upstream-check.sh`, then `tools/parity.sh`). At the time of the fork the only differences are deliberate:
 
@@ -135,7 +136,7 @@ The tests cover only the pure modules (maps, movers, history, tiles and so on). 
 - Program icons (SVG) are not drawn. An agent is its glyph.
 - `spaces` and `map` do not start timers, `hc` or `git` under `herdr-app check`.
 
-`localStorage` belongs to each copy of a mod, so what the shipped mods remembered there (the side panel per space, folded groups, when an agent last changed) starts empty in this layout. Pins are on the terminal and carry over.
+`localStorage` belongs to each copy of a mod, so what the shipped mods remembered there (the side panel per space, folded groups) starts empty in this layout. Pins are on the terminal and carry over.
 
 ## Known gaps
 

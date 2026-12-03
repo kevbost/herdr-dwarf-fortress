@@ -3,7 +3,7 @@
 // hover, buttons that split, zoom and close this pane. The focused pane's header
 // is black on light gray, as the game writes its title. Props from the app:
 // { pane, terminal }. Click: focus the pane.
-// Forked from mods/pane (Herdr 0.1.18): paneFrame, folder and me are the shipped ones.
+// Forked from mods/pane (Herdr 0.1.19): paneFrame, folder and me are the shipped ones.
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";

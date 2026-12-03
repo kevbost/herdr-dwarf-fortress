@@ -4,23 +4,21 @@
 // finished until it works or needs you again), what Look found on the
 // map while Look is on, and the palette hint. A click on the announcement opens
 // the announcements list (everything said, kept in history.js).
-// Forked from mods/workspace-status (Herdr 0.1.18): hint() is the shipped one.
+// Forked from mods/workspace-status (Herdr 0.1.19): hint() is the shipped one (its key label is shortcut.js).
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, agents, run, window, keys, shared, openOverlay } from "herdr";
 import { pal, root } from "./kit.js";
 import { chronicle, remember, shownLine } from "./history.js";
+import { formatShortcut } from "./shortcut.js";
 
 export default class Status {
   // The palette key as actually bound, not a hardcoded one; without a
   // binding the hint stays useful ("commands") instead of lying.
   hint() {
-    const mac = window()?.platform === "macos";
-    const mod = { cmd: mac ? "⌘" : "Ctrl+", ctrl: mac ? "⌃" : "Ctrl+", shift: mac ? "⇧" : "Shift+", alt: mac ? "⌥" : "Alt+", option: mac ? "⌥" : "Alt+" };
     const b = keys().find((k) => k.section === "global" && k.action === "app.palette");
-    const parts = b && b.keys.endsWith("--") ? [...b.keys.slice(0, -2).split("-"), "-"] : b?.keys.split("-");
-    const key = parts && parts.map((p) => mod[p.toLowerCase()] ?? p.toUpperCase()).join("");
+    const key = formatShortcut(b?.keys, window()?.platform === "macos");
     return key ? `${key}  commands` : "commands";
   }
 
