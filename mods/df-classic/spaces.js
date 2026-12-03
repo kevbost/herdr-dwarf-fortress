@@ -4,7 +4,7 @@
 // only where unusual: branch, ahead/behind. A `+` ends each row: it opens the new
 // terminal/agent menu for that space. Click to switch, right-click for its
 // menu, drag to reorder.
-// Forked from mods/spaces (Herdr 0.1.18): everything but the drawing is the
+// Forked from mods/spaces (Herdr 0.1.19): everything but the drawing is the
 // shipped code. The sidebar helpers it shared with other mods are in kit.js.
 
 import { div } from "gpui-kit";

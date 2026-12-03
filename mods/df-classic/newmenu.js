@@ -3,12 +3,13 @@
 // and its terminals and agents open as panes of that space's shown tab, split
 // in beside the last one, or as a tab each as the shipped menu does.
 // A Panel/Tab switch at the top picks which; it is kept in shared state.
-// Forked from mods/new-menu (Herdr 0.1.18): only where the target space comes
+// Forked from mods/new-menu (Herdr 0.1.19): only where the target space comes
 // from, the switch, and `open` below, differ.
 
 import { div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { theme, spaces, panes, knownAgents, run, openOverlay, closeOverlay, props, window, keys, shared, setShared, checking } from "herdr";
+import { formatShortcut } from "./shortcut.js";
 
 // The last agents each machine reported, shown at once while knownAgents() checks again.
 // The shipped menu's key, so both show the same list at once.
@@ -16,19 +17,7 @@ const KNOWN = "new-menu.agents";
 
 function shortcut(name) {
   const k = keys().find(b => b.section === "global" && b.action === name);
-  if (!k?.keys.trim()) return "";
-  const mac = window()?.platform === "macos";
-  const names = mac ? { ctrl: "⌃", alt: "⌥", shift: "⇧", cmd: "⌘", fn: "fn" } : { ctrl: "Ctrl", alt: "Alt", shift: "Shift", cmd: "Super", fn: "Fn" };
-  const alias = { secondary: mac ? "cmd" : "ctrl", super: "cmd", win: "cmd" };
-  return k.keys.trim().split(/\s+/).map(stroke => {
-    const parts = stroke.split("-");
-    let key = parts.pop();
-    if (key === "") { key = "-"; parts.pop(); }
-    const held = new Set(parts.map(m => alias[m.toLowerCase()] ?? m.toLowerCase()));
-    if (/^[A-Z]$/.test(key)) held.add("shift");
-    const label = key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1).toLowerCase();
-    return [...Object.keys(names).filter(m => held.has(m)).map(m => names[m]), label].join(mac ? "" : "+");
-  }).join(" ");
+  return formatShortcut(k?.keys, window()?.platform === "macos");
 }
 
 // Where a new terminal or agent goes, kept across menus and restarts: "pane" or "tab".

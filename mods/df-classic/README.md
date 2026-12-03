@@ -27,7 +27,7 @@ The layout is a clone of `main` and keeps everything `main` can do. The look is 
 
 Not forked, used as shipped (they follow the theme and `ui_font`): `files`, `changes`, `menu`, `picker`, `prompt`, `confirm`, `help`, `toast`, `peek`, `worktree`, `machine-add`.
 
-Pure modules, no `herdr` or `gpui-kit` imports: `tiles.js` (CP437 and the named tiles), `glyphs.js` (which glyph and color an agent is), `world.js` (a map made into a world), `maps.js` (the six maps and which is shown), `meadow.js`, `settlement.js`, `fortress.js`, `volcano.js`, `mountainside.js`, `river.js` (the maps), `shapes.js` (cells, rectangles, wall characters, bridges), `workshops.js` (the game's 3 x 3 workshops), `walk.js` (path and stepping), `movers.js` (who stands where on the map), `scene.js` (the one scene every copy of the map shares), `tree.js` (reading and changing a layout tree), `announce.js` (how an agent's states are worded), `history.js` (the announcements list's lines), `log.js` (the report letters), `look.js` (what Look says), `calendar.js` (the game's date), `hash.js`. `tileset.js` is written by the slicer.
+Pure modules, no `herdr` or `gpui-kit` imports: `tiles.js` (CP437 and the named tiles), `glyphs.js` (which glyph and color an agent is), `world.js` (a map made into a world), `maps.js` (the six maps and which is shown), `meadow.js`, `settlement.js`, `fortress.js`, `volcano.js`, `mountainside.js`, `river.js` (the maps), `shapes.js` (cells, rectangles, wall characters, bridges), `workshops.js` (the game's 3 x 3 workshops), `walk.js` (path and stepping), `movers.js` (who stands where on the map), `scene.js` (the one scene every copy of the map shares), `tree.js` (reading and changing a layout tree), `announce.js` (how an agent's states are worded), `history.js` (the announcements list's lines), `log.js` (the report letters), `look.js` (what Look says), `calendar.js` (the game's date), `shortcut.js` (how a key binding is written), `hash.js`. `tileset.js` is written by the slicer.
 
 ## Options
 
@@ -124,7 +124,7 @@ The tests cover only the pure modules (maps, movers, history, tiles and so on). 
 
 `herdr-app check` gives the mod no props, so `main.js` sets up and draws every role there. `.tests/` is hidden so saving a test does not reload the mod.
 
-## Forked from Herdr 0.1.18
+## Forked from Herdr 0.1.19
 
 `tabs`, `pane`, `spaces`, `agents`, `footer` and `status` are copies of the shipped mods with only the drawing rewritten. They do not pick up later changes to the shipped mods. After an app update, follow `AGENTS.md`, "After a Herdr update" (`tools/upstream-check.sh`, then `tools/parity.sh`). At the time of the fork the only differences are deliberate:
 

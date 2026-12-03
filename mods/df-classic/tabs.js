@@ -1,6 +1,6 @@
 // Role "tabs": the tab row, written like the section row of the game's status
 // screen: plain labels on a black band, no tab shapes. `1: name`, the shown tab
-// on a blue bar. Forked from mods/tabs (Herdr 0.1.18): clean, label, wheel,
+// on a blue bar. Forked from mods/tabs (Herdr 0.1.19): clean, label, wheel,
 // syncPanel and every handler are the shipped ones. Two things it drew are now
 // in role "top", which is this layout's title bar: the room for the macOS window
 // buttons, and the window buttons where the system draws none.

@@ -46,7 +46,7 @@ herdr-app status          # "errors" must be empty
 herdr-app shot /tmp/x.png # then look at it
 ```
 
-If you touched a forked role, also run `tools/parity.sh`: it lists any command, overlay or shared key the shipped mod uses that the role no longer does. The deliberate differences are listed in `README.md` under "Forked from Herdr 0.1.18" (the `layout.resize` and `sidebar.*` lines are `toggleSidebar` living in `kit.js`; the agents sort popup opens `df-classic`).
+If you touched a forked role, also run `tools/parity.sh`: it lists any command, overlay or shared key the shipped mod uses that the role no longer does. The deliberate differences are listed in `README.md` under "Forked from Herdr 0.1.19" (the `layout.resize` and `sidebar.*` lines are `toggleSidebar` living in `kit.js`; the agents sort popup opens `df-classic`).
 
 ## After a Herdr update
 

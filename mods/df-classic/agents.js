@@ -2,7 +2,7 @@
 // agent's creature glyph, the same character in the same color as on the map,
 // then its name and what it is doing. Grouped or priority views; parents take
 // their most urgent sub-agent's place.
-// Forked from mods/agents (Herdr 0.1.18): everything but the drawing is the
+// Forked from mods/agents (Herdr 0.1.19): everything but the drawing is the
 // shipped code. The sidebar helpers it shared with other mods are in kit.js.
 
 import { div } from "gpui-kit";
