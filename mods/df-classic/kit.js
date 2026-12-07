@@ -46,10 +46,11 @@ const ANSI = { BLACK: 0, RED: 1, GREEN: 2, BROWN: 3, BLUE: 4, MAGENTA: 5, CYAN: 
 // The game's colors for the menu, the map and the tiles. The theme's ANSI
 // palette is the terminals': it is tuned to read on black, and would recolor
 // the selection bar, hover and map if the menu took it from there. Black, dark
-// gray and white are the same in both and come from the theme.
+// gray and white are the same in both and come from the theme. 12 (light blue)
+// is lightened from the game's #0000ff, which is 2.4:1 on black and unreadable as text.
 const DF_COLORS = {
   1: "#800000", 2: "#008000", 3: "#808000", 4: "#000080", 5: "#800080", 6: "#008080", 7: "#c0c0c0",
-  9: "#ff0000", 10: "#00ff00", 11: "#ffff00", 12: "#0000ff", 13: "#ff00ff", 14: "#00ffff",
+  9: "#ff0000", 10: "#00ff00", 11: "#ffff00", 12: "#5577ff", 13: "#ff00ff", 14: "#00ffff",
 };
 
 /** One of the 16 colors, the menu's: by its place in the palette. */
