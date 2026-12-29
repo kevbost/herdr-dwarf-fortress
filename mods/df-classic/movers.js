@@ -1,9 +1,10 @@
 // The creatures on the map: one mover per agent, where it stands and where it
 // is going. Working ones walk between things to do, idle ones come to rest
-// near the clearing, blocked and done ones stay where they are. No two movers
-// share a cell. Pure: the caller says who is alive and how far the view reaches.
+// near the clearing, blocked, done and sleeping ones stay where they are. No two
+// movers share a cell. Pure: the caller says who is alive and how far the view reaches.
 
 import { hashString } from "./hash.js";
+import { isAsleep } from "./sleep.js";
 import { pointsOfInterest } from "./world.js";
 import { step, findPath, sameCell, stepBudget, inBounds, spiralCells, edgeCells, pickGoal } from "./walk.js";
 
@@ -25,7 +26,7 @@ export const cellKey = (point) => `${point.x},${point.y}`;
 export class Movers {
   constructor(world) {
     this.world = world;
-    this.byAddress = new Map(); // address -> { at, goal, path, previous, budget, linger, status }
+    this.byAddress = new Map(); // address -> { at, goal, path, previous, budget, linger, status, asleep }
     this.goals = { key: null, points: [] }; // things to do in the view, kept until the view changes
   }
 
@@ -43,12 +44,13 @@ export class Movers {
   }
 
   /**
-   * One mover per agent in list [{ address, status }], each on walkable ground
-   * inside bounds. A new one arrives at a free cell of the edge, like a
-   * migrant; one the bounds no longer hold arrives again. True when anyone
-   * arrived or left, so that other views of the scene can redraw.
+   * One mover per agent in list [{ address, status, since }], each on walkable
+   * ground inside bounds. A new one arrives at a free cell of the edge, like a
+   * migrant; one the bounds no longer hold arrives again. now (ms) says who has
+   * fallen asleep (sleep.js); without it nobody has. True when anyone arrived,
+   * left, fell asleep or woke, so that other views of the scene can redraw.
    */
-  sync(list, bounds) {
+  sync(list, bounds, now) {
     const canEnter = this.canEnter(bounds);
     const live = new Set(list.map((agent) => agent.address));
     let changed = false;
@@ -66,12 +68,17 @@ export class Movers {
         const spot = edge.map((_cell, offset) => edge[(first + offset) % edge.length]).find((cell) => !taken.has(cellKey(cell)));
         // No free ground at the edge: this one is not on the map for now.
         if (!spot) continue;
-        mover = { at: spot, goal: null, path: null, previous: null, budget: 0, linger: 0, status: null, strolling: false };
+        mover = { at: spot, goal: null, path: null, previous: null, budget: 0, linger: 0, status: null, strolling: false, asleep: false };
         this.byAddress.set(agent.address, mover);
         taken.add(cellKey(spot));
         changed = true;
       }
       if (mover.status !== agent.status) Object.assign(mover, { status: agent.status, goal: null, path: null, linger: 0, strolling: false });
+      const asleep = isAsleep(agent, now);
+      if (mover.asleep !== asleep) {
+        mover.asleep = asleep;
+        changed = true;
+      }
     }
     return changed;
   }
@@ -103,6 +110,7 @@ export class Movers {
   advanceOne(mover, bounds, { canEnter, isFree }, random) {
     const working = mover.status === "working";
     if (!working && mover.status !== "idle") return false;
+    if (mover.asleep) return false;
     if (mover.linger > 0) {
       mover.linger--;
       return false;

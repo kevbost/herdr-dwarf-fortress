@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parsePrs, prLabel, prDue, workDirs, pickDir, parseChecks, prState, PR_REFRESH_MS } from "../prs.js";
+
+test("parsePrs: branch to number from gh's list", () => {
+  const prs = parsePrs('[{"number":12,"headRefName":"KORE-26"},{"number":7,"headRefName":"fix-x"}]');
+  assert.equal(prs.get("KORE-26").number, 12);
+  assert.equal(prs.get("fix-x").number, 7);
+});
+
+test("parsePrs: the first of two PRs from one branch wins", () => {
+  assert.equal(parsePrs('[{"number":5,"headRefName":"a"},{"number":3,"headRefName":"a"}]').get("a").number, 5);
+});
+
+test("parsePrs: a PR from a fork is left out, so its branch name does not land on yours", () => {
+  const prs = parsePrs('[{"number":4,"headRefName":"main","isCrossRepository":true},{"number":5,"headRefName":"feat","isCrossRepository":false},{"number":6,"headRefName":"old"}]');
+  assert.equal(prs.has("main"), false);
+  assert.equal(prs.get("feat").number, 5);
+  assert.equal(prs.get("old").number, 6);
+});
+
+test("parsePrs: anything but a list of PRs is empty", () => {
+  for (const text of ["", "not json", "{}", "null", '[{"number":"1","headRefName":"a"}]', '[{"number":1}]', "[null]"]) assert.equal(parsePrs(text).size, 0, text);
+});
+
+test("prLabel: # and the number, or null", () => {
+  const prs = new Map([["a", { number: 9 }]]);
+  assert.equal(prLabel(prs, "a"), "#9");
+  assert.equal(prLabel(prs, "b"), null);
+  assert.equal(prLabel(prs, null), null);
+  assert.equal(prLabel(undefined, "a"), null);
+});
+
+test("prDue: never asked or old enough", () => {
+  assert.equal(prDue(undefined, 0), true);
+  assert.equal(prDue(0, PR_REFRESH_MS - 1), false);
+  assert.equal(prDue(0, PR_REFRESH_MS), true);
+});
+
+test("workDirs: the hook's label first, then the pane's folder", () => {
+  assert.deepEqual(workDirs({ cwd: "/repo" }, { "df.cwd": "/repo/.claude/worktrees/A" }), ["/repo/.claude/worktrees/A", "/repo"]);
+  assert.deepEqual(workDirs({ cwd: "/repo" }, { "df.cwd": "/repo" }), ["/repo"]);
+  assert.deepEqual(workDirs({ cwd: "/repo" }, {}), ["/repo"]);
+  assert.deepEqual(workDirs({ cwd: "/repo" }, undefined), ["/repo"]);
+  assert.deepEqual(workDirs({ cwd: "/repo" }, { "df.cwd": "" }), ["/repo"]);
+  assert.deepEqual(workDirs({ cwd: null }, undefined), []);
+});
+
+test("pickDir: the label only while it is a worktree of the pane's own repo", () => {
+  const repos = new Map([["/repo", "/repo/.git"], ["/repo/wt/A", "/repo/.git"], ["/other", "/other/.git"]]);
+  assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/repo/wt/A" }, repos), "/repo/wt/A");
+  assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/other" }, repos), "/repo");
+  assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/plain" }, repos), "/repo");
+  assert.equal(pickDir({ cwd: "/repo" }, {}, repos), "/repo");
+  assert.equal(pickDir({ cwd: "/repo" }, undefined, repos), "/repo");
+  assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/repo/wt/A" }, new Map()), "/repo");
+  assert.equal(pickDir({ cwd: null }, { "df.cwd": "/repo" }, repos), "/repo");
+  assert.equal(pickDir({ cwd: null }, undefined, repos), null);
+});
+
+test("parsePrs: keeps what the color needs", () => {
+  const pr = parsePrs('[{"number":1,"headRefName":"a","isDraft":true,"mergeable":"CONFLICTING","reviewDecision":"APPROVED"},{"number":2,"headRefName":"b"}]');
+  assert.deepEqual(pr.get("a"), { number: 1, isDraft: true, mergeable: "CONFLICTING", reviewDecision: "APPROVED" });
+  assert.deepEqual(pr.get("b"), { number: 2, isDraft: false, mergeable: null, reviewDecision: null });
+});
+
+test("parseChecks: the buckets, or null when it is not a list", () => {
+  assert.deepEqual(parseChecks('[{"name":"x","bucket":"pass"},{"name":"y","bucket":"fail"}]'), ["pass", "fail"]);
+  assert.deepEqual(parseChecks("[]"), []);
+  for (const text of ["", "no required checks reported", "{}", "null"]) assert.equal(parseChecks(text), null, text);
+});
+
+const READY = { number: 1, isDraft: false, mergeable: "MERGEABLE", reviewDecision: "APPROVED" };
+
+test("prState: green only when ready, approved, mergeable and every required check passed", () => {
+  assert.equal(prState(READY, ["pass"]), "green");
+  assert.equal(prState(READY, ["pass", "skipping"]), "green");
+  assert.equal(prState(READY, []), "green");
+  assert.equal(prState({ ...READY, isDraft: true }, ["pass"]), "white");
+  assert.equal(prState({ ...READY, reviewDecision: null }, ["pass"]), "white");
+  assert.equal(prState({ ...READY, reviewDecision: "CHANGES_REQUESTED" }, ["pass"]), "white");
+  assert.equal(prState({ ...READY, mergeable: "UNKNOWN" }, ["pass"]), "white");
+  assert.equal(prState(READY, ["pass", "pending"]), "white");
+});
+
+test("prState: magenta for a conflict, ahead of a failed check, drafts and unapproved included", () => {
+  assert.equal(prState({ ...READY, mergeable: "CONFLICTING" }, ["pass"]), "magenta");
+  assert.equal(prState({ ...READY, mergeable: "CONFLICTING" }, ["fail"]), "magenta");
+  assert.equal(prState({ ...READY, mergeable: "CONFLICTING", isDraft: true, reviewDecision: null }, null), "magenta");
+});
+
+test("prState: red for a failed required check, drafts and unapproved included", () => {
+  assert.equal(prState(READY, ["pass", "fail"]), "red");
+  assert.equal(prState(READY, ["cancel"]), "red");
+  assert.equal(prState({ ...READY, isDraft: true, reviewDecision: null }, ["fail"]), "red");
+});
+
+test("prState: unknown checks or no PR never read green", () => {
+  assert.equal(prState(READY, null), "white");
+  assert.equal(prState(READY, undefined), "white");
+  assert.equal(prState(undefined, ["pass"]), "white");
+  assert.equal(prState({ ...READY, mergeable: "CONFLICTING" }, null), "magenta");
+});
+
+test("prState: orange when only a review is missing", () => {
+  const needs = { ...READY, reviewDecision: "REVIEW_REQUIRED" };
+  assert.equal(prState(needs, ["pass"]), "orange");
+  assert.equal(prState(needs, []), "orange");
+  assert.equal(prState({ ...needs, isDraft: true }, ["pass"]), "white");
+  assert.equal(prState(needs, ["pass", "pending"]), "white");
+  assert.equal(prState(needs, null), "white");
+  assert.equal(prState({ ...needs, mergeable: "UNKNOWN" }, ["pass"]), "white");
+  assert.equal(prState(needs, ["fail"]), "red");
+  assert.equal(prState({ ...needs, mergeable: "CONFLICTING" }, ["pass"]), "magenta");
+});

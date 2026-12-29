@@ -86,6 +86,7 @@ The repo is the source of truth; the Herdr home is where it is deployed. See `DE
 - `sidebar.width` is not used; `df.sidebar.width` is, so this layout does not change the width `main` remembers.
 - Agents use only some of the sixteen colors (`AGENT_COLORS` in `glyphs.js`): blue cannot be read on black, green is lost in the grass, and no agent color may be another's dark partner.
 - Role classes do not extend `View`.
+- `PR_ORANGE` in `kit.js` is the one color that is not the game's: the person asked for it to mark a PR that only needs a review.
 - A built element is used once; never cache or reuse elements across renders (see `RECIPE.md`, "Watch out"). Cache data.
 - The footer has no row to fold the sidebar; the rail is reached by dragging the edge, and `»` unfolds it. The rail's footer rows are bare marks with tooltips.
 - A drawbridge is not drawn (the plain bridge is the game's block bridge); waterfalls are static foam; colors do not follow materials. These were decided, not missed.

@@ -10,6 +10,9 @@ export const ANNOUNCED = {
   working: { color: "LBLUE", text: (who, where) => `${who} has started working at ${where}.` },
 };
 
+/** An agent that has been idle for an hour (sleep.js): written down once, when it falls asleep. */
+export const SLEPT = { color: "DGRAY", text: (who, where) => `${who} has fallen asleep at ${where}.` };
+
 const spaceOf = (agent) => agent.space_name || agent.title || agent.address;
 const programOf = (agent) => agent.program?.name || agent.app || "An agent";
 export { programOf as who, spaceOf as where };
