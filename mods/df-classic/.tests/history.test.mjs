@@ -90,3 +90,47 @@ test("an agent that appears after the list was empty is a new arrival, not a fir
   state = step(state, [agent("t2", "working")], 3);
   assert.deepEqual(state.history.map((line) => line.status), ["working"]);
 });
+
+test("sleep: written down once when an agent has been idle for an hour, not at the first look", () => {
+  const HOUR = 60 * 60 * 1000;
+  const idle = (since) => ({ ...agent("t1", "idle"), since });
+  { // already asleep at the first look: nothing to say
+    const state = begin([idle(0)], 2 * HOUR);
+    assert.deepEqual(state.history, []);
+    assert.deepEqual(step(state, [idle(0)], 3 * HOUR).history, []);
+  }
+  { // the list is empty at the first look and the agents arrive asleep: still nothing to say
+    let state = begin([], 2 * HOUR);
+    state = step(state, [idle(0)], 2 * HOUR + 1000);
+    assert.deepEqual(state.history, []);
+    state = step(state, [idle(0)], 2 * HOUR + 2000);
+    assert.deepEqual(state.history, []);
+  }
+  { // falls asleep while watched: one line, once
+    let state = begin([idle(0)], HOUR - 1000);
+    assert.deepEqual(state.history, []);
+    state = step(state, [idle(0)], HOUR);
+    assert.deepEqual(state.history.map((line) => [line.status, line.text, line.color]), [["asleep", "Claude Code has fallen asleep at herdr.", "DGRAY"]]);
+    state = step(state, [idle(0)], HOUR + 60000);
+    assert.equal(state.history.length, 1);
+  }
+  { // asleep, woken, idle again for an hour: a second line
+    let state = begin([idle(0)], HOUR - 1000);
+    state = step(state, [idle(0)], HOUR);
+    state = step(state, [{ ...agent("t1", "working"), since: HOUR }], HOUR + 1000);
+    state = step(state, [idle(HOUR + 2000)], HOUR + 2000);
+    state = step(state, [idle(HOUR + 2000)], 2 * HOUR + 2000);
+    assert.deepEqual(state.history.map((line) => line.status), ["asleep", "working", "asleep"]);
+  }
+});
+
+test("sleep: the sleep line is shown while the agent is asleep, and only then", () => {
+  const HOUR = 60 * 60 * 1000;
+  const idle = (since) => ({ ...agent("t1", "idle"), since });
+  let state = begin([idle(0)], HOUR - 1000);
+  state = step(state, [idle(0)], HOUR);
+  assert.equal(shownLine({ history: state.history, list: [idle(0)], now: HOUR })?.status, "asleep");
+  assert.equal(shownLine({ history: state.history, list: [idle(0)] }), null, "no clock, no sleep line");
+  assert.equal(shownLine({ history: state.history, list: [idle(HOUR + 5)], now: HOUR + 10 }), null, "idle again but not for an hour");
+  assert.equal(shownLine({ history: state.history, list: [], now: HOUR }), null);
+});

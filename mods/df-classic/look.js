@@ -2,7 +2,7 @@
 // voice. Pure.
 
 /** The DF color name each agent state is written in, wherever the state is shown. */
-export const STATE_COLOR = { working: "LBLUE", blocked: "LRED", done: "LGREEN", idle: "LGRAY" };
+export const STATE_COLOR = { working: "LBLUE", blocked: "LRED", done: "LGREEN", idle: "LGRAY", asleep: "DGRAY" };
 
 /** "<1m", "5m", "2h 5m", "3d": how long, from milliseconds. */
 export function duration(ms) {

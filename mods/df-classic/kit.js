@@ -53,6 +53,9 @@ const DF_COLORS = {
   9: "#ff0000", 10: "#00ff00", 11: "#ffff00", 12: "#5577ff", 13: "#ff00ff", 14: "#00ffff",
 };
 
+/** Not one of the game's colors: a PR number in the Agents list that only needs a review, chosen by the person to stand apart from them. */
+export const PR_ORANGE = "#ffc107";
+
 /** One of the 16 colors, the menu's: by its place in the palette. */
 export const ansiColor = (t, index) => DF_COLORS[index] ?? t[`ansi${index}`];
 

@@ -2,6 +2,7 @@
 // creature on it. Working agents walk between things to do (a tree, a boulder,
 // the brook), idle ones gather in the clearing and stand in their dark color,
 // blocked and done ones stop where they are and blink with their mark.
+// Idle for an hour (sleep.js), a creature stops where it is and blinks Z, the game's sleep mark.
 // Sub-agents walk beside their parent as pets (c, d). Click a creature to go to
 // its pane. While Look is on (the menu's Look, shared "df.look") a click puts
 // the game's yellow X on that spot and the announcement line says what is there.
@@ -24,6 +25,7 @@ import { cellKey } from "./movers.js";
 import { MAPS } from "./maps.js";
 import { openBigMap } from "./openbig.js";
 import { scene, register, pickBounds, isDue, selectMap } from "./scene.js";
+import { SLEEP_AFTER_MS } from "./sleep.js";
 
 const STEP_MS = 1000;
 // The popup a right-click opens (mapmenu.js), px: a row for each map and the popup's own padding.
@@ -32,8 +34,12 @@ const FLASH_MS = 500;
 // Opacity swung far past its ends is 0 or 1 nearly all the time: a native blink.
 const SHOWN_FIRST = { from: 7, to: -6, period: 2 * FLASH_MS, easing: "linear" };
 const SHOWN_SECOND = { from: -6, to: 7, period: 2 * FLASH_MS, easing: "linear" };
+// A sleeper's Z flips at half that speed: a 2 s cycle.
+const SLOW_FIRST = { ...SHOWN_FIRST, period: 4 * FLASH_MS };
+const SLOW_SECOND = { ...SHOWN_SECOND, period: 4 * FLASH_MS };
 // What a stopped agent blinks with its own glyph.
 const MARK = { blocked: () => "!", done: () => tile("sun") };
+const ASLEEP_MARK = "Z";
 
 export default class MapPanel {
   // props { big: true } for the big map's copy, which is shown in a dialog.
@@ -92,7 +98,7 @@ export default class MapPanel {
     const now = Date.now();
     register(scene.views, this.id, this.bounds(view), now);
     const bounds = pickBounds(scene.views, now);
-    if (scene.movers.sync(agents(), bounds)) scene.version++;
+    if (scene.movers.sync(agents(), bounds, now)) scene.version++;
     if (isDue(scene.steppedAt, now, STEP_MS)) {
       scene.steppedAt = now;
       if (scene.movers.advance(bounds, Math.random)) scene.version++;
@@ -115,14 +121,16 @@ export default class MapPanel {
       const glyph = glyphs.get(a.address);
       if (!mover || !glyph) continue;
       const ink = creatureInk(c, glyph, a);
+      const state = mover.asleep ? "asleep" : a.status;
       cells.set(cellKey(mover.at), {
         id: a.address,
         char: glyph.char,
-        mark: Object.hasOwn(MARK, a.status) ? MARK[a.status]() : null,
+        asleep: mover.asleep,
+        mark: mover.asleep ? ASLEEP_MARK : Object.hasOwn(MARK, a.status) ? MARK[a.status]() : null,
         color: ink.color,
         background: ink.background,
-        tip: `${where(a)}: ${a.status}`,
-        look: describeAgent({ program: who(a), space: where(a), status: a.status, since: a.since, now: Date.now() }),
+        tip: `${where(a)}: ${state}`,
+        look: describeAgent({ program: who(a), space: where(a), status: state, since: mover.asleep ? a.since + SLEEP_AFTER_MS : a.since, now: Date.now() }),
         go: () => run("pane.focus", { pane: a.pane }),
       });
     }
@@ -168,7 +176,7 @@ export default class MapPanel {
     if (cursor) return cell.child(this.blinking(glyphCell(who.char, who.color), glyphCell("X", cursor)));
     if (!who.mark) return cell.child(glyphCell(who.char, who.color));
     const layer = (char, blink) => div().absolute().left(0).top(0).child(glyphCell(char, who.color)).loop("opacity", blink);
-    return cell.child(layer(who.char, SHOWN_FIRST)).child(layer(who.mark, SHOWN_SECOND));
+    return cell.child(layer(who.char, who.asleep ? SLOW_FIRST : SHOWN_FIRST)).child(layer(who.mark, who.asleep ? SLOW_SECOND : SHOWN_SECOND));
   }
 
   render() {
@@ -188,7 +196,7 @@ export default class MapPanel {
     if (!view || view.w < 1 || view.h < 1) return panel;
     const bounds = pickBounds(scene.views, Date.now()) ?? this.bounds(view);
     const list = agents();
-    if (scene.movers.sync(list, bounds)) scene.version++;
+    if (scene.movers.sync(list, bounds, Date.now())) scene.version++;
     this.seen = scene.version;
     const occupants = this.occupants(c, list, bounds);
     const looking = Boolean(shared("df.look"));

@@ -85,6 +85,7 @@ export default class Spaces {
     this.born = {};
     this.pressed = null;
     this.over = null;
+    this.hovered = null; // the space row under the pointer: only it shows its close button
     this.scroll = ScrollHandle.new(); // the list's position: the active space is brought into view through it
     this.activeAt = -1; // the active space's place among the list's children (headers and rows), -1 when not drawn
     this.machines = [];
@@ -494,16 +495,30 @@ export default class Spaces {
         cx.notify();
       })
       .on_mouse_down("right", () => this.menu(w))
+      .on_hover((hovered, cx) => {
+        const next = hovered ? w.id : (this.hovered === w.id ? null : this.hovered);
+        if (next !== this.hovered) { this.hovered = next; cx.notify(); }
+      })
       .when(Boolean(tree), el => el.child(div().flex_none().text_color(c.DGRAY).child(` ${tree}`)))
       .when(!tree, el => el.child(div().flex_none().text_color(on ? c.WHITE : spaceInk(t, color)).child(`${i + 1}:`)))
       .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? c.WHITE : c.LGRAY).child(w.name))
       .when(Boolean(g), el => el.child(this.gitTail(g, tree, w.name, c)))
       .child(div().flex_1())
-      .child(div().id(`space-claude-${w.id}`).flex_none().h(CH).px(4).flex().items_center().hover((s) => s.bg(c.BLACK))
+      // Always laid out so the + doesn't move; only the hovered row's is drawn and clickable.
+      // One child, so the row's own gap doesn't open up between the two.
+      .child(h_flex().flex_none().items_center()
+        .child(this.hovered === w.id
+        ? div().id(`space-close-${w.id}`).flex_none().h(CH).pl(5).pr(3).flex().items_center().hover((s) => s.bg(c.BLACK)).tooltip("Close space")
+          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+          .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
+          .on_click((_e, cx) => { cx.stop_propagation(); run("space.close", { id: w.id }); })
+          .child(glyphCell("-", on ? c.WHITE : c.LGRAY))
+        : div().flex_none().h(CH).pl(5).pr(3).flex().items_center().opacity(0).child(glyphCell("-", c.BLACK)))
+        .child(div().id(`space-claude-${w.id}`).flex_none().h(CH).px(4).flex().items_center().hover((s) => s.bg(c.BLACK))
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
         .on_click((_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "df-classic", kind: "popup", width: 250, height: 512, props: { role: "newmenu", space: w.id } }); })
-        .child(glyphCell("+", on ? c.WHITE : c.LGRAY)));
+        .child(glyphCell("+", on ? c.WHITE : c.LGRAY))));
   }
 
   // The rail's line for a space: its number in its color, the start of its name, and its status.

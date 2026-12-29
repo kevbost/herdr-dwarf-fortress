@@ -1,19 +1,32 @@
 // Role "status": the announcement line under the work area. Machine, branch,
 // agent counts, the newest thing an agent wants said (a sentence in the game's
 // voice, the newest that is still true: blocked or working while the agent is,
-// finished until it works or needs you again), what Look found on the
+// finished until it works or needs you again, asleep while it is), what Look found on the
 // map while Look is on, and the palette hint. A click on the announcement opens
 // the announcements list (everything said, kept in history.js).
 // Forked from mods/workspace-status (Herdr 0.1.19): hint() is the shipped one (its key label is shortcut.js).
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, run, window, keys, shared, openOverlay } from "herdr";
+import { spaces, agents, run, window, keys, shared, openOverlay, checking } from "herdr";
 import { pal, root } from "./kit.js";
 import { chronicle, remember, shownLine } from "./history.js";
 import { formatShortcut } from "./shortcut.js";
 
+// An hour of idle is not a change anyone redraws this role for, so it looks once a minute.
+const SLEEP_LOOK_MS = 60 * 1000;
+
 export default class Status {
+  init(_props, cx) {
+    // `herdr-app check` runs init for real: no timer there.
+    if (checking()) return;
+    cx.timer.every(SLEEP_LOOK_MS, (cx) => {
+      const last = chronicle.history.at(-1);
+      this.announcement(agents());
+      if (chronicle.history.at(-1) !== last) cx.notify();
+    });
+  }
+
   // The palette key as actually bound, not a hardcoded one; without a
   // binding the hint stays useful ("commands") instead of lying.
   hint() {
@@ -24,10 +37,12 @@ export default class Status {
 
   // The newest line that is still true; a newer one replaces it at once.
   announcement(list) {
-    const kept = remember({ history: chronicle.history, statuses: chronicle.statuses, list, now: Date.now() });
+    const now = Date.now();
+    const kept = remember({ history: chronicle.history, statuses: chronicle.statuses, sleepers: chronicle.sleepers, list, now });
     chronicle.history = kept.history;
     chronicle.statuses = kept.statuses;
-    return shownLine({ history: chronicle.history, list });
+    chronicle.sleepers = kept.sleepers;
+    return shownLine({ history: chronicle.history, list, now });
   }
 
   render() {

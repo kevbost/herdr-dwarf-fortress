@@ -7,10 +7,12 @@
 
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props } from "herdr";
-import { CH, pal, root, narrow, toggleSidebar, glyphCell, spinner, menuRow, textButton, agentGlyphs, creatureInk } from "./kit.js";
+import { agents, terminals, panes, focused, spaces, run, exec, layoutOptions, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props } from "herdr";
+import { CH, pal, root, narrow, toggleSidebar, glyphCell, spinner, menuRow, textButton, agentGlyphs, creatureInk, PR_ORANGE } from "./kit.js";
 import { tile } from "./tiles.js";
 import { petChar } from "./glyphs.js";
+import { isAsleep } from "./sleep.js";
+import { parsePrs, prLabel, prDue, workDirs, pickDir, parseChecks, prState } from "./prs.js";
 
 // Drops what an agent puts before its title: a status glyph or spinner and the separator
 // after it ("✦  Working", "⠋ - Thinking"), and Codex's blinking "[ ! ] " / "[ . ] " mark.
@@ -73,7 +75,54 @@ export default class Agents {
     if (!Array.isArray(this.pendingPins)) this.pendingPins = [];
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
-    cx.timer.every(30000, (cx) => cx.notify());
+    // Open PR numbers by folder -> branch; asked of gh only while the layout's "PR numbers" option is on.
+    this.prs = new Map();
+    this.branches = new Map();
+    this.checks = new Map();
+    this.repos = new Map();
+    this.prAsked = new Map();
+    this.prBusy = false;
+    cx.timer.every(30000, (cx) => { this.refreshPrs(cx); cx.notify(); });
+    this.refreshPrs(cx);
+  }
+
+  // `gh pr list` in each local agent folder that is due. A failed ask keeps the old answer.
+  refreshPrs(cx) {
+    if (this.prBusy || !layoutOptions().pr_numbers) return;
+    const now = Date.now();
+    const labels = new Map(terminals().map((t) => [t.address, t.labels]));
+    const agentPanes = new Set(agents().map((a) => a.pane));
+    const folders = [...new Set(panes().filter((p) => p.terminal && !p.terminal.includes("/") && agentPanes.has(p.pane)).flatMap((p) => workDirs(p, labels.get(p.terminal))))]
+      .filter((cwd) => prDue(this.prAsked.get(cwd), now));
+    if (!folders.length) return;
+    this.prBusy = true;
+    for (const cwd of folders) this.prAsked.set(cwd, now);
+    cx.spawn(async (cx) => {
+      try {
+        await Promise.all(folders.map(async (cwd) => {
+          try {
+            const [r, b, common] = await Promise.all([
+              exec("gh", ["pr", "list", "--state", "open", "--json", "number,headRefName,isCrossRepository,isDraft,mergeable,reviewDecision", "--limit", "100"], { cwd, timeout: 15000 }),
+              exec("git", ["branch", "--show-current"], { cwd, timeout: 5000 }),
+              exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, timeout: 5000 }),
+            ]);
+            if (common.code === 0) this.repos.set(cwd, common.stdout.trim());
+            else this.repos.delete(cwd);
+            if (r.code === 0) this.prs.set(cwd, parsePrs(r.stdout));
+            if (b.code === 0) this.branches.set(cwd, b.stdout.trim());
+            const pr = this.prs.get(cwd)?.get(this.branches.get(cwd));
+            if (pr) {
+              // Only the required checks count. Exit codes are not read: gh exits non-zero for a failed or pending one.
+              const c = await exec("gh", ["pr", "checks", String(pr.number), "--required", "--json", "bucket"], { cwd, timeout: 15000 });
+              this.checks.set(`${cwd}#${pr.number}`, /no required checks/i.test(`${c.stdout}${c.stderr}`) ? [] : parseChecks(c.stdout));
+            }
+          } catch {}
+        }));
+      } finally {
+        this.prBusy = false;
+      }
+      cx.notify();
+    });
   }
 
   // Keep offline pins until their terminal returns, and keep each pending until
@@ -161,6 +210,8 @@ export default class Agents {
     if (a.status === "working") return spinner(c.LCYAN);
     if (a.status === "blocked") return div().flex_none().text_color(c.LRED).child(compact ? "!" : "Needs you!");
     if (a.status === "done") return compact ? glyphCell(tile("sun"), c.YELLOW) : div().flex_none().text_color(c.LGREEN).child("Done");
+    // The game's job for a sleeper is "Asleep"; "No Job" is for idlers. The 30 s timer in init redraws this when the hour passes.
+    if (isAsleep(a, Date.now())) return div().flex_none().text_color(c.DGRAY).child(compact ? "Z" : "Asleep");
     return div().flex_none().text_color(c.YELLOW).child(compact ? "" : "No Job");
   }
 
@@ -224,7 +275,11 @@ export default class Agents {
     // agent's own title, never an automatic tab number unless two rows would
     // otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
-    const leads = leadPanes(panes());
+    const allPanes = panes();
+    const leads = leadPanes(allPanes);
+    const paneOf = new Map(allPanes.map((p) => [p.pane, p]));
+    const prsOn = Boolean(layoutOptions().pr_numbers);
+    const termLabels = new Map(all.map((t) => [t.address, t.labels]));
     const tabs = new Map(spaces().flatMap(s => s.tabs).map(tab => [tab.id, tab]));
     const labels = new Map(list.map(a => {
       const tab = tabs.get(a.tab);
@@ -251,6 +306,13 @@ export default class Agents {
       const more = detail.get(a.address);
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
+      const at = prsOn ? paneOf.get(a.pane) : null;
+      // The label's folder wins only while it is a worktree of the pane's own repo; Claude's shell can wander elsewhere.
+      const dir = at ? pickDir(at, termLabels.get(at.terminal), this.repos) : null;
+      const prBranch = dir ? this.branches.get(dir) ?? (dir === at.cwd ? at.branch : null) : null;
+      const pr = dir ? prLabel(this.prs.get(dir), prBranch) : null;
+      const prInfo = pr ? this.prs.get(dir).get(prBranch) : null;
+      const prInk = { magenta: c.LMAGENTA, red: c.LRED, green: c.LGREEN, orange: PR_ORANGE, white: c.WHITE }[prState(prInfo, this.checks.get(`${dir}#${prInfo?.number}`))];
       if (collapsed) {
         return h_flex()
           .id(`ag-${a.address}`)
@@ -314,6 +376,7 @@ export default class Agents {
           .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(c.DGRAY).child(`· ${more}`))))
         .when(Boolean(machine), el => el.child(div().flex_none().text_color(c.DGRAY).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
+        .when(Boolean(pr), el => el.child(div().flex_none().ml(-6).text_color(prInk).child(pr)))
         .when(this.hovered === a.address, el => el.child(pin))
         .when(this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().text_color(c.DGRAY).child(duration(now - when))))
         .child(this.status(c, a, byPriority && !isPinned));

@@ -27,6 +27,12 @@
       "set": {
         "off": { "depth": { "hidden": true } }
       }
+    },
+    "pr_numbers": {
+      "kind": "switch",
+      "label": "PR numbers",
+      "description": "Show the number of an open pull request after an agent's name. Asks GitHub through gh every two minutes.",
+      "default": false
     }
   },
   "cloned_from": {

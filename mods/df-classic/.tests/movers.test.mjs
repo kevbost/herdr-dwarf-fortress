@@ -244,3 +244,25 @@ test("sync says whether anyone arrived or left", () => {
   assert.equal(movers.sync(crowd(3, "idle"), VIEW), false, "nothing changed");
   assert.equal(movers.sync(crowd(2, "idle"), VIEW), true, "one leaves");
 });
+
+test("sleep: an idle agent for an hour stops where it is, and wakes when its state changes", () => {
+  const HOUR = 60 * 60 * 1000;
+  const movers = new Movers(buildWorld());
+  const idle = (since) => [{ address: "t0", status: "idle", since }];
+  assert.equal(movers.sync(idle(0), VIEW, 0), true); // arrives
+  assert.equal(movers.get("t0").asleep, false);
+  assert.equal(movers.sync(idle(0), VIEW, HOUR - 1), false);
+  assert.equal(movers.sync(idle(0), VIEW, HOUR), true); // falls asleep: the scene redraws
+  assert.equal(movers.get("t0").asleep, true);
+  const there = cellKey(movers.get("t0").at);
+  const random = sequence(7);
+  let moves = 0;
+  for (let tick = 0; tick < 400; tick++) {
+    movers.sync(idle(0), VIEW, HOUR + tick * 1000);
+    if (movers.advance(VIEW, random)) moves++;
+  }
+  assert.equal(moves, 0, "a sleeper never moves, not even to rest or stroll");
+  assert.equal(cellKey(movers.get("t0").at), there);
+  assert.equal(movers.sync([{ address: "t0", status: "working", since: 2 * HOUR }], VIEW, 2 * HOUR), true); // wakes
+  assert.equal(movers.get("t0").asleep, false);
+});
