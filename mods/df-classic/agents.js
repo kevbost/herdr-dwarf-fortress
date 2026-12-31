@@ -315,7 +315,7 @@ export default class Agents {
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
       const at = prsOn ? paneOf.get(a.pane) : null;
-      // The label's folder wins only while it is a worktree of the pane's own repo; Claude's shell can wander elsewhere.
+      // Where Claude cd'd to (the label), else the pane's folder.
       const dir = at ? pickDir(at, termLabels.get(at.terminal), this.repos) : null;
       const prBranch = dir ? this.branches.get(dir) ?? (dir === at.cwd ? at.branch : null) : null;
       const pr = dir ? prLabel(this.prs.get(dir), prBranch) : null;

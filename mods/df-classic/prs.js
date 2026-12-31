@@ -80,14 +80,12 @@ export const prDue = (asked, now) => asked === undefined || now - asked >= PR_RE
 export const workDirs = (pane, labels) => [...new Set([labels?.["df.cwd"], pane.cwd].filter(Boolean))];
 
 /**
- * The folder an agent works in. The hook's label (df.cwd) is for a worktree Claude entered itself,
- * so it counts only while it is a worktree of the same repo as the pane's own folder
- * (`repos`: folder -> its git common dir, for the ones that are repos). Claude's shell can wander
- * into another repo or a plain folder; then the pane's folder stands.
+ * The folder an agent works in: the hook's label (df.cwd, where Claude cd'd to) while it is a git
+ * repo (`repos`: folder -> its git common dir, for the ones that are repos), else the pane's own.
  */
 export function pickDir(pane, labels, repos) {
   const label = labels?.["df.cwd"] || null;
   const own = pane.cwd || null;
   if (!own) return label;
-  return label && repos.get(label) && repos.get(label) === repos.get(own) ? label : own;
+  return label && repos.get(label) ? label : own;
 }

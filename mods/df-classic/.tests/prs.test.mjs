@@ -46,10 +46,11 @@ test("workDirs: the hook's label first, then the pane's folder", () => {
   assert.deepEqual(workDirs({ cwd: null }, undefined), []);
 });
 
-test("pickDir: the label only while it is a worktree of the pane's own repo", () => {
+test("pickDir: the label while it is a repo, else the pane's folder", () => {
   const repos = new Map([["/repo", "/repo/.git"], ["/repo/wt/A", "/repo/.git"], ["/other", "/other/.git"]]);
   assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/repo/wt/A" }, repos), "/repo/wt/A");
-  assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/other" }, repos), "/repo");
+  assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/other" }, repos), "/other");
+  assert.equal(pickDir({ cwd: "/plain" }, { "df.cwd": "/repo/wt/A" }, repos), "/repo/wt/A");
   assert.equal(pickDir({ cwd: "/repo" }, { "df.cwd": "/plain" }, repos), "/repo");
   assert.equal(pickDir({ cwd: "/repo" }, {}, repos), "/repo");
   assert.equal(pickDir({ cwd: "/repo" }, undefined, repos), "/repo");
