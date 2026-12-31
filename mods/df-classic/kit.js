@@ -56,6 +56,9 @@ const DF_COLORS = {
 /** Not one of the game's colors: a PR number in the Agents list that only needs a review, chosen by the person to stand apart from them. */
 export const PR_ORANGE = "#ffc107";
 
+/** The color of a pull request state from prs.js (the Agents list and the PRs panel): `c` is pal(). */
+export const prInk = (c, state) => ({ magenta: c.LMAGENTA, red: c.LRED, green: c.LGREEN, orange: PR_ORANGE, white: c.WHITE })[state];
+
 /** One of the 16 colors, the menu's: by its place in the palette. */
 export const ansiColor = (t, index) => DF_COLORS[index] ?? t[`ansi${index}`];
 

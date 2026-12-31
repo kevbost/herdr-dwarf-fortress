@@ -24,7 +24,7 @@ If a name is already taken, rename the layout file, the theme, the mod folder an
 
 ## For an agent installing it
 
-Follow the platform manual's steps (`~/.config/herdr-app/AGENTS.md`, "Layouts and mods other people made"). Read `mods/df-classic/RECIPE.md` (in this repo; the install leaves it out) and every file first, and tell the person what the mod touches before adding it: it runs `git` and `hc`, watches the folders of their spaces, writes only its own layout file (to move the menu side), keeps shared state under `df.*`, and uses no network (`mods/df-classic/README.md`, "What it touches"). `scripts/install-to-herdr.sh` does the copying without overwriting. Then `herdr-app check`, and `herdr-app do layout.switch --name df-classic`; `ctrl-shift-l` switches back.
+Follow the platform manual's steps (`~/.config/herdr-app/AGENTS.md`, "Layouts and mods other people made"). Read `mods/df-classic/RECIPE.md` (in this repo; the install leaves it out) and every file first, and tell the person what the mod touches before adding it: it runs `git` and `hc` (and, only with the "PR numbers" or "PRs panel" option on, `gh`, plus `open` or `xdg-open` for a clicked PR), watches the folders of their spaces, writes only its own layout file (to move the menu side), keeps shared state under `df.*`, and uses no network unless one of those two options is on, when `gh` asks GitHub (`mods/df-classic/README.md`, "What it touches"). `scripts/install-to-herdr.sh` does the copying without overwriting. Then `herdr-app check`, and `herdr-app do layout.switch --name df-classic`; `ctrl-shift-l` switches back.
 
 ## What is in here
 

@@ -1,15 +1,17 @@
 // Role "tabs": the tab row, written like the section row of the game's status
 // screen: plain labels on a black band, no tab shapes. `1: name`, the shown tab
-// on a blue bar. Forked from mods/tabs (Herdr 0.1.19): clean, label, wheel,
-// syncPanel and every handler are the shipped ones. Two things it drew are now
+// on a blue bar. Forked from mods/tabs (Herdr 0.1.19): clean, label, wheel
+// and every handler are the shipped ones, except that the side panel is not
+// remembered per space (see README). Two things it drew are now
 // in role "top", which is this layout's title bar: the room for the macOS window
 // buttons, and the window buttons where the system draws none.
 
 import { div } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, shared, layout } from "herdr";
+import { spaces, panes, run, openOverlay, shared, layout, layoutOptions } from "herdr";
 import { pal, root, find, glyphCell, spinner, CH } from "./kit.js";
 import { tile } from "./tiles.js";
+import { isPathTitle, slashTitle } from "./titles.js";
 
 // Same as the agents role: drops a status glyph, keeps a leading bracket or quote.
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
@@ -20,9 +22,9 @@ function label(tab, lead) {
   const prog = lead?.program?.name;
   const base = tab.named ? tab.name : prog ?? "Terminal";
   if (!lead?.program?.agent) return base;
-  const live = clean(lead.title);
-  // clean() would strip a path's leading ~ or /: test the title with only its status glyph gone.
-  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
+  const live = slashTitle(lead.title) ?? clean(lead.title);
+  // clean() would strip a path's leading ~ or /: test the title with only its status glyph gone (titles.js).
+  const path = isPathTitle(lead.title);
   const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
   return (tab.name === prog || !tab.named) && telling ? live : base;
 }
@@ -31,8 +33,6 @@ export default class Tabs {
   init() {
     this.pressed = null;
     this.scroll = ScrollHandle.new();
-    try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
-    if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
   }
 
@@ -57,34 +57,6 @@ export default class Tabs {
     s.steps++;
     s.last = now;
     run(e.delta.y > 0 ? "tab.prev" : "tab.next");
-  }
-
-  // The side panel is remembered per space: switching shows that space's choice
-  // (closed if it never had one), and opening or closing it records it.
-  syncPanel(space, panel, body, enabled) {
-    if (!space || !panel) return;
-    const now = panel.hidden ? null : body?.active ?? null;
-    if (space.id !== this.space) {
-      const first = this.space === undefined;
-      this.space = space.id; this.pending = null;
-      if (!(first && !(space.id in this.panels))) {
-        const stored = this.panels[space.id] ?? null, want = enabled.includes(stored) ? stored : null;
-        if (want !== now) {
-          this.pending = { want, until: Date.now() + 1000 };
-          if (want) { run("layout.select", { stack: "panel-body", child: want }); run("layout.show", { id: "panel" }); }
-          else run("layout.hide", { id: "panel" });
-          return;
-        }
-      }
-    }
-    // Until the restore lands (or something else won), the old state isn't a choice.
-    if (this.pending) {
-      if (this.pending.want !== now && Date.now() < this.pending.until) return;
-      this.pending = null;
-    }
-    if (this.panels[space.id] === now) return;
-    this.panels[space.id] = now;
-    localStorage.setItem("panels", JSON.stringify(this.panels));
   }
 
   render() {
@@ -126,8 +98,8 @@ export default class Tabs {
     };
     const tree = layout();
     const panel = find(tree, "panel"), body = find(tree, "panel-body");
-    const enabled = shared("workspace.panels") ?? ["files", "changes"];
-    this.syncPanel(space, panel, body, enabled);
+    // The PRs tab is this layout's own, behind its option; the welcome's list holds only Herdr's two.
+    const enabled = [...(shared("workspace.panels") ?? ["files", "changes"]), ...(layoutOptions().pr_panel ? ["prs"] : [])];
     const panelButton = (id, text) => {
       const on = panel && !panel.hidden && body?.active === id;
       return div().id(`panel-${id}`).flex_none().px(4)
@@ -146,6 +118,7 @@ export default class Tabs {
         .children(shown.map(item)))
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files")))
-      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes")));
+      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes")))
+      .when(enabled.includes("prs"), el => el.child(panelButton("prs", "PRs")));
   }
 }
