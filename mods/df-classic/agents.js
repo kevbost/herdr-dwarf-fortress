@@ -57,6 +57,9 @@ const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 // A status as a DF color name: what a section header and a folded count are written in.
 const STATUS_COLOR = { blocked: "LRED", done: "LGREEN", working: "LCYAN" };
+// The columns after a row's PR number, in px of the 9 px wide letters: fixed, so the numbers line up.
+const AGE_W = 3 * 9; // "<1m", "55m", or the pin button
+const STATUS_W = 6 * 9; // "No Job", "Asleep"; "Needs you!" is wider and grows it
 // The tree lines in front of a sub-agent, as box-drawing text.
 const BRANCH = { "└": "└", "├": "├", "│": "│", "": " " };
 
@@ -384,10 +387,11 @@ export default class Agents {
           .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(c.DGRAY).child(`· ${more}`))))
         .when(Boolean(machine), el => el.child(div().flex_none().text_color(c.DGRAY).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
-        .when(Boolean(pr), el => el.child(div().flex_none().ml(-6).text_color(ink).child(pr)))
-        .when(this.hovered === a.address, el => el.child(pin))
-        .when(this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().text_color(c.DGRAY).child(duration(now - when))))
-        .child(this.status(c, a, byPriority && !isPinned));
+        .when(Boolean(pr), el => el.child(div().flex_none().text_color(ink).child(pr)))
+        .child(h_flex().flex_none().min_w(AGE_W).justify_end()
+          .when(this.hovered === a.address, el => el.child(pin))
+          .when(this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().text_color(c.DGRAY).child(duration(now - when)))))
+        .child(h_flex().flex_none().min_w(byPriority && !isPinned ? 9 : STATUS_W).justify_end().child(this.status(c, a, byPriority && !isPinned)));
     };
 
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
