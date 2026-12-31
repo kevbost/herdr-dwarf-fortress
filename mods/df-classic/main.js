@@ -16,6 +16,7 @@
 //   mapmenu       the popup a right-click on the map opens, to pick the map
 //   reports  the left border: the report letters (C needs you, H finished, S started)
 //   newmenu  the menu a space row's + opens: { role: "newmenu", space }
+//   prpanel  the right-hand panel's PRs tab: the person's open and recently merged pull requests
 // kit.js holds what they share. See README.md.
 
 import { View, div } from "gpui-kit";
@@ -36,8 +37,9 @@ import StatusScreen from "./statusscreen.js";
 import Announcements from "./announcements.js";
 import BigMap from "./bigmap.js";
 import MapMenu from "./mapmenu.js";
+import PrPanel from "./prpanel.js";
 
-const ROLES = { top: Top, border: Border, tabs: Tabs, pane: Pane, map: MapPanel, spaces: Spaces, agents: Agents, footer: Footer, status: Status, depth: Depth, newmenu: NewMenu, reports: Reports, statusscreen: StatusScreen, announcements: Announcements, bigmap: BigMap, mapmenu: MapMenu };
+const ROLES = { top: Top, border: Border, tabs: Tabs, pane: Pane, map: MapPanel, spaces: Spaces, agents: Agents, footer: Footer, status: Status, depth: Depth, newmenu: NewMenu, reports: Reports, statusscreen: StatusScreen, announcements: Announcements, bigmap: BigMap, mapmenu: MapMenu, prpanel: PrPanel };
 
 export default class DfClassic extends View {
   init(given, cx) {
